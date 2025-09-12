@@ -15,6 +15,7 @@ import { loginSuccess } from '@/store/slices/authSlice';
 import { auth } from '@/lib/firebase';
 import { createUserWithEmailAndPassword, updateProfile, sendEmailVerification } from 'firebase/auth';
 import { userUtils } from '@/lib/firebase-utils';
+import { config } from '@/lib/config';
 
 const registerSchema = z.object({
   name: z.string().min(2, 'Name must be at least 2 characters'),
@@ -46,11 +47,22 @@ export default function RegisterPage() {
     setIsLoading(true);
     
     try {
-      const cred = await createUserWithEmailAndPassword(auth, data.email, data.password);
+       const cred = await createUserWithEmailAndPassword(auth, data.email, data.password);
       if (data.name) {
         await updateProfile(cred.user, { displayName: data.name });
       }
-      try { await sendEmailVerification(cred.user); } catch {}
+      // Send verification email with proper configuration
+      try {
+        await sendEmailVerification(cred.user, {
+          url: config.auth.verificationUrl,
+          handleCodeInApp: false
+        });
+        console.log("Verification email sent to:", data.email);
+        toast.success('Account created! Check your email to verify your account.');
+      } catch (emailError) {
+        console.error("Email verification failed:", emailError);
+        toast.error('Account created but email verification failed. You can resend it from your dashboard.');
+      }
 
       // Create Firestore user profile
       try {
@@ -76,11 +88,13 @@ export default function RegisterPage() {
     } catch (error: any) {
       const code = error?.code as string | undefined;
       const message =
-        code === 'auth/email-already-in-use'
-          ? 'Email already in use.'
-          : code === 'auth/weak-password'
-          ? 'Password is too weak.'
-          : 'Registration failed. Please try again.';
+      code === 'auth/email-already-in-use'
+        ? 'Email already in use.'
+        : code === 'auth/weak-password'
+        ? 'Password is too weak.'
+        : code === 'auth/operation-not-allowed'
+        ? 'Email/password sign-up is not enabled. Please contact support.'
+        : `Registration failed: ${error?.message || 'Please try again.'}`;
       toast.error(message);
     } finally {
       setIsLoading(false);
