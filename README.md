@@ -47,7 +47,7 @@
 
 ```bash
 # Clone the repository
-git clone https://github.com/yourusername/rentlux.git
+git https://github.com/DHJ99/car-rental-web-app-FE
 cd rentlux
 
 # Install dependencies

@@ -1,60 +1,29 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // cars: public read, admin write only
-    match /cars/{carId} {
-      // Public can read car listings
-      allow get, list: if true;
-
-      // Write requires authenticated admin with verified email
-      allow create, update, delete: if
-        request.auth != null &&
-        request.auth.token.email_verified == true &&
-        (request.auth.token.admin == true);
-    }
-
-    // bookings: users can read/write only their own
-    match /bookings/{bookingId} {
-      // Read own bookings only, requires verified email
-      allow get, list: if
-        request.auth != null &&
-        request.auth.token.email_verified == true &&
-        request.auth.uid == resource.data.userId;
-
-      // Create booking for self only, requires verified email
-      allow create: if
-        request.auth != null &&
-        request.auth.token.email_verified == true &&
-        request.resource.data.userId == request.auth.uid;
-
-      // Update/delete only own booking, requires verified email
-      allow update, delete: if
-        request.auth != null &&
-        request.auth.token.email_verified == true &&
-        request.auth.uid == resource.data.userId;
-    }
-
-    // users: users can read/write only their own profiles, requires verified email
+    // Users can read and write their own data
     match /users/{userId} {
-      // Read own profile
-      allow get: if
-        request.auth != null &&
-        request.auth.token.email_verified == true &&
-        request.auth.uid == userId;
-
-      // Create/update/delete only your own profile
-      // For create we also ensure the document id matches the auth uid
-      allow create: if
-        request.auth != null &&
-        request.auth.token.email_verified == true &&
-        userId == request.auth.uid;
-
-      allow update, delete: if
-        request.auth != null &&
-        request.auth.token.email_verified == true &&
-        request.auth.uid == userId;
+      allow read, write: if request.auth != null && request.auth.uid == userId;
+    }
+    
+    // Cars are readable by authenticated users
+    match /cars/{carId} {
+      allow read: if request.auth != null;
+      allow write: if request.auth != null && 
+        (request.auth.token.admin == true || request.auth.uid in resource.data.admins);
+    }
+    
+    // Bookings are user-specific
+    match /bookings/{bookingId} {
+      allow read, write: if request.auth != null && 
+        (request.auth.uid == resource.data.userId || request.auth.token.admin == true);
+      allow create: if request.auth != null && 
+        request.auth.uid == request.resource.data.userId;
+    }
+    
+    // Admin-only collections
+    match /admin/{document=**} {
+      allow read, write: if request.auth != null && request.auth.token.admin == true;
     }
   }
 }
-
-
