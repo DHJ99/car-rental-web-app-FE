@@ -1,7 +1,7 @@
 export default function Head() {
   const title = 'RentLux – Premium Car Rentals';
   const description = 'Book premium cars with real-time availability, secure auth, and a seamless experience.';
-  const url = 'https://your-domain.com';
+  const url = 'https://rentlux.netlify.app';
   const image = 'https://images.pexels.com/photos/3802510/pexels-photo-3802510.jpeg?auto=compress&cs=tinysrgb&w=1200&h=630&dpr=1';
 
   return (

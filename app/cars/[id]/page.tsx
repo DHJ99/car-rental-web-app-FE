@@ -34,7 +34,7 @@ export async function generateMetadata(
   const title = `${car.make} ${car.model} ${car.year} – RentLux`;
   const description = `Rent the ${car.make} ${car.model} ${car.year}. ${car.specifications.seating} seats · ${car.specifications.fuelType} · ${car.specifications.transmission}. From $${car.pricePerDay}/day.`;
   const images = car.imageUrls?.length ? [{ url: car.imageUrls[0] }] : undefined;
-  const url = `https://your-domain.com/cars/${car.id}`;
+  const url = `https://rentlux.netlify.app/cars/${car.id}`;
   return {
     title,
     description,
