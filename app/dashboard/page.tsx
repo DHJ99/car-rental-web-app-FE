@@ -159,20 +159,45 @@ function DashboardPageInner() {
   };
 
   useEffect(() => {
-    if (!user) return;
-    setBookingsLoading(true);
-    const q = query(
-      collection(db, 'bookings'),
-      where('userId', '==', user.id),
-      orderBy('createdAt', 'desc')
-    );
-    const unsub = onSnapshot(q, (snap) => {
-      const items = snap.docs.map((d) => ({ id: d.id, ...(d.data() as any) })) as FirestoreBooking[];
-      setBookings(items);
+    // Early return if no user
+    if (!user?.id) {
+      setBookings([]);
       setBookingsLoading(false);
-    }, () => setBookingsLoading(false));
-    return () => unsub();
-  }, [user]);
+      return;
+    }
+    
+    setBookingsLoading(true);
+    
+    try {
+      const q = query(
+        collection(db, 'bookings'),
+        where('userId', '==', user.id),
+        orderBy('createdAt', 'desc')
+      );
+      
+      const unsub = onSnapshot(
+        q, 
+        (snap) => {
+          const items = snap.docs.map((d) => ({ 
+            id: d.id, 
+            ...(d.data() as any) 
+          })) as FirestoreBooking[];
+          setBookings(items);
+          setBookingsLoading(false);
+        }, 
+        (error) => {
+          console.error('Error fetching bookings:', error);
+          setBookingsLoading(false);
+        }
+      );
+      
+      // Cleanup function
+      return () => unsub();
+    } catch (error) {
+      console.error('Error setting up bookings listener:', error);
+      setBookingsLoading(false);
+    }
+  }, [user?.id]); 
 
   const handleCancelBooking = async (bookingId: string) => {
     try {
