@@ -4,26 +4,47 @@ on:
   pull_request:
     branches: [ main, develop ]
   push:
-    branches: [ feature/** ]
+    branches: [ main, develop, 'feature/**' ]
 
 jobs:
   quality:
     runs-on: ubuntu-latest
+    
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-      - name: Use Node.js
+        
+      - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 18
+          node-version: '18'
           cache: 'npm'
-      - name: Install
+          
+      - name: Install dependencies
         run: npm ci
-      - name: Lint
-        run: npm run lint -- --no-cache || true
+        
+      - name: Cache Next.js build
+        uses: actions/cache@v3
+        with:
+          path: |
+            ~/.npm
+            ${{ github.workspace }}/.next/cache
+          key: ${{ runner.os }}-nextjs-${{ hashFiles('**/package-lock.json') }}-${{ hashFiles('**/*.js', '**/*.jsx', '**/*.ts', '**/*.tsx') }}
+          restore-keys: |
+            ${{ runner.os }}-nextjs-${{ hashFiles('**/package-lock.json') }}-
+            
+      - name: Run ESLint
+        run: npm run lint
+        continue-on-error: false
+        
       - name: Type Check
         run: npx tsc --noEmit
-      - name: Build (no export)
+        
+      - name: Run Tests (if any)
+        run: npm test --passWithNoTests
+        continue-on-error: true
+        
+      - name: Build Application
         env:
           NEXT_PUBLIC_FIREBASE_API_KEY: ${{ secrets.NEXT_PUBLIC_FIREBASE_API_KEY }}
           NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN: ${{ secrets.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN }}
