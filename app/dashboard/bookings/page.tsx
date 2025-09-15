@@ -5,7 +5,7 @@ import { useSelector } from 'react-redux';
 import { RootState } from '@/store/store';
 import { motion } from 'framer-motion';
 import { Car, CheckCircle, XCircle, AlertCircle } from 'lucide-react';
-import { collection, onSnapshot, orderBy, query, where } from 'firebase/firestore';
+import { collection, onSnapshot, query, where } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { FirestoreBooking } from '@/lib/firebase-types';
 import withAuth from '@/lib/with-auth';
@@ -106,14 +106,25 @@ function BookingsPageInner() {
     setLoading(true);
     const q = query(
       collection(db, 'bookings'),
-      where('userId', '==', user.id),
-      orderBy('createdAt', 'desc')
+      where('userId', '==', user.id)
     );
     const unsub = onSnapshot(q, (snap) => {
       const items = snap.docs.map((d) => ({ id: d.id, ...(d.data() as any) })) as FirestoreBooking[];
+      // Sort client-side by createdAt desc, handling Firestore Timestamp or string
+      items.sort((a: any, b: any) => {
+        const aTime = a?.createdAt?.toMillis ? a.createdAt.toMillis() : new Date(a?.createdAt || 0).getTime();
+        const bTime = b?.createdAt?.toMillis ? b.createdAt.toMillis() : new Date(b?.createdAt || 0).getTime();
+        return bTime - aTime;
+      });
       setBookings(items);
       setLoading(false);
-    }, () => setLoading(false));
+    }, (err) => {
+      // Surface Firestore errors to the user instead of silently failing
+      // eslint-disable-next-line no-console
+      console.error('Failed to load bookings:', err);
+      toast.error('Failed to load bookings. Please try again later.');
+      setLoading(false);
+    });
     return () => unsub();
   }, [user]);
 
